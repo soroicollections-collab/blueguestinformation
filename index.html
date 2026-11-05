@@ -768,9 +768,8 @@ p+p { margin-top:7px !important; }
 
 <!-- ============================================================ PAGE 1 — COVER -->
 <section id="cover">
-  <video id="cover-video" class="cover-video" autoplay muted playsinline>
-    <source src="images/hero.mp4" type="video/mp4">
-  </video>
+  <!-- Poster paints instantly; the optimised film is picked by device and lazy-loaded in JS below. -->
+  <video id="cover-video" class="cover-video" muted loop playsinline preload="none" poster="images/hero-poster.jpg"></video>
   <div class="cover-logo-overlay">
     <span class="cover-text-title">Soroi Blue</span>
     <span class="cover-text-sub">Guest Information</span>
@@ -821,7 +820,7 @@ p+p { margin-top:7px !important; }
         <svg class="info-card-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>
         <div>
           <h4>Wi-Fi Access</h4>
-          <p>Network: Soroi Blue<br>Password: S0r0iblue &nbsp;<button class="copy-btn" data-copy="S0r0iblue" onclick="copyWifi(this)">Copy</button></p>
+          <p>Network: Soroi Blue<br>Password: Goodluck@2026 &nbsp;<button class="copy-btn" data-copy="Goodluck@2026" onclick="copyWifi(this)">Copy</button></p>
           <p>Complimentary throughout the property.</p>
         </div>
       </div>
@@ -1775,11 +1774,27 @@ document.querySelectorAll('.temp-badges').forEach(function(wrap){
   if(first)tempObserver.observe(first);
 });
 
+// Hero film: the poster shows instantly; the video is only fetched after load,
+// at a resolution matched to the device (same approach as the Soroi Collection website).
 var coverVideo=document.getElementById('cover-video');
 if(coverVideo){
   coverVideo.addEventListener('timeupdate',function(){
     if(coverVideo.currentTime>=15){coverVideo.currentTime=0;}
   });
+  var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduceMotion){
+    var startHero=function(){
+      // Phones/soft screens get the lighter 720p cut; sharp/large screens get 1080p.
+      var sharp=(window.innerWidth*(window.devicePixelRatio||1))>=1400;
+      coverVideo.src=sharp?'images/hero-1080.mp4':'images/hero-720.mp4';
+      coverVideo.load();
+      var p=coverVideo.play();
+      if(p&&p.catch){p.catch(function(){});}
+    };
+    // Defer the download so first paint (poster + text) is never blocked by the film.
+    if('requestIdleCallback'in window){requestIdleCallback(startHero,{timeout:1200});}
+    else{setTimeout(startHero,200);}
+  }
 }
 
 function copyWifi(btn){
